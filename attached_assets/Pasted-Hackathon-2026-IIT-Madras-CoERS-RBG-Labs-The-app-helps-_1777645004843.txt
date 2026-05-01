@@ -1,0 +1,19 @@
+Hackathon 2026 (IIT Madras / CoERS / RBG Labs). The app helps citizens instantly look up location-specific traffic laws, violations, fines (challans), and enforcement rules across India and globally. Theme: driving/road safety. Stack: React + Tailwind + Node.js backend (or pure client-side with API calls). Features below are mandatory per the evaluation criteria.
+Core Features:
+
+Geo-fenced Law Lookup — User selects or auto-detects their country → state/province → city/municipality. The chatbot returns traffic laws and fine structures specific to that jurisdiction, not just national defaults. Use a layered data model: National law → State amendment → Local enforcement rule.
+Challan Calculator — User inputs: violation type (speeding, red light, drunk driving, no helmet, no seatbelt, wrong lane, etc.) + vehicle type (two-wheeler, car, commercial, etc.) + jurisdiction → outputs exact fine amount, points deducted, and legal procedure to follow.
+AI Chatbot Interface — Conversational UI where users can ask in plain language: "What's the fine for speeding in Mumbai?" or "Can police compound my vehicle in Gujarat?" The bot responds with sourced, accurate answers.
+Offline Mode — Cache the most recently viewed jurisdiction's data using IndexedDB/localStorage. Show a banner when offline; allow browsing cached laws without internet.
+Multi-country Support — Support at least India (primary), UAE, USA, and UK as selectable regions with their respective traffic law databases.
+Legal Language Simplifier — When showing any law text, add a "Simplify" button that rewrites it in plain language.
+Violation History Tracker — Let users log their own violations locally (stored in browser) to track total fines owed and court dates.
+Emergency SOS Panel — Fixed bottom bar with: Call Police (112), Road Accident Helpline (1073), and nearest hospital locator using browser geolocation.
+
+Design Theme: Road/driving aesthetic — dark asphalt background or clean white with road-marking yellow accents, traffic light colors for severity (green = minor, amber = moderate, red = serious), speed limit sign iconography for categories. Mobile-first, works on low-end phones. High contrast for outdoor readability.
+Evaluation Criteria to Nail:
+
+Legal accuracy: cite the Motor Vehicles Act 2019 section numbers
+Challan calculator correctness: match MV Act Schedule + state-specific rates
+Information integration: seamlessly blend central + state + local rules
+UI accessibility: large tap targets, readable fonts, works in sunlight

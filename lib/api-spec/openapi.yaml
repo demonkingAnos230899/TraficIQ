@@ -3,20 +3,28 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: TrafficIQ API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: laws
+    description: Traffic law lookup
+  - name: challan
+    description: Challan/fine calculator
+  - name: chat
+    description: AI chatbot
+  - name: jurisdictions
+    description: Jurisdiction hierarchy
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +32,230 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /jurisdictions/countries:
+    get:
+      operationId: getCountries
+      tags: [jurisdictions]
+      summary: List supported countries
+      responses:
+        "200":
+          description: List of countries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  countries:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Country"
+                required: [countries]
+
+  /jurisdictions/states:
+    get:
+      operationId: getStates
+      tags: [jurisdictions]
+      summary: List states/provinces for a country
+      parameters:
+        - name: countryCode
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of states
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  states:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/State"
+                required: [states]
+
+  /jurisdictions/cities:
+    get:
+      operationId: getCities
+      tags: [jurisdictions]
+      summary: List cities for a state
+      parameters:
+        - name: countryCode
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: stateCode
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of cities
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cities:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/City"
+                required: [cities]
+
+  /laws:
+    get:
+      operationId: getLaws
+      tags: [laws]
+      summary: Get traffic laws for a jurisdiction
+      parameters:
+        - name: countryCode
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: stateCode
+          in: query
+          schema:
+            type: string
+        - name: cityCode
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Traffic laws
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  laws:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TrafficLaw"
+                  jurisdiction:
+                    $ref: "#/components/schemas/JurisdictionInfo"
+                required: [laws, jurisdiction]
+
+  /laws/{lawId}/simplify:
+    post:
+      operationId: simplifyLaw
+      tags: [laws]
+      summary: Simplify law text to plain language
+      parameters:
+        - name: lawId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Simplified law text
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  simplified:
+                    type: string
+                  original:
+                    type: string
+                required: [simplified, original]
+
+  /laws/summary:
+    get:
+      operationId: getLawSummary
+      tags: [laws]
+      summary: Get summary stats for a jurisdiction (categories, counts, severity breakdown)
+      parameters:
+        - name: countryCode
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: stateCode
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Law summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LawSummary"
+
+  /challan/calculate:
+    post:
+      operationId: calculateChallan
+      tags: [challan]
+      summary: Calculate fine/challan for a violation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChallanRequest"
+      responses:
+        "200":
+          description: Challan calculation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChallanResult"
+
+  /challan/violations:
+    get:
+      operationId: getViolationTypes
+      tags: [challan]
+      summary: List all violation types
+      parameters:
+        - name: countryCode
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Violation types
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  violations:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ViolationType"
+                required: [violations]
+
+  /chat:
+    post:
+      operationId: chatQuery
+      tags: [chat]
+      summary: Ask a traffic law question in plain language
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatRequest"
+      responses:
+        "200":
+          description: Chat response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +263,233 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    Country:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        flag:
+          type: string
+        primary:
+          type: boolean
+      required: [code, name, flag, primary]
+
+    State:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        countryCode:
+          type: string
+      required: [code, name, countryCode]
+
+    City:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        stateCode:
+          type: string
+      required: [code, name, stateCode]
+
+    JurisdictionInfo:
+      type: object
+      properties:
+        countryCode:
+          type: string
+        countryName:
+          type: string
+        stateName:
+          type: string
+        cityName:
+          type: string
+        primaryAct:
+          type: string
+      required: [countryCode, countryName, primaryAct]
+
+    TrafficLaw:
+      type: object
+      properties:
+        id:
+          type: string
+        category:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        section:
+          type: string
+        severity:
+          type: string
+          enum: [minor, moderate, serious]
+        minFine:
+          type: number
+        maxFine:
+          type: number
+        currency:
+          type: string
+        pointsDeducted:
+          type: integer
+        imprisonmentMonths:
+          type: integer
+        source:
+          type: string
+        layerType:
+          type: string
+          enum: [national, state, local]
+      required: [id, category, title, description, section, severity, minFine, maxFine, currency, source, layerType]
+
+    LawSummary:
+      type: object
+      properties:
+        totalLaws:
+          type: integer
+        categories:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              count:
+                type: integer
+            required: [name, count]
+        severityBreakdown:
+          type: object
+          properties:
+            minor:
+              type: integer
+            moderate:
+              type: integer
+            serious:
+              type: integer
+          required: [minor, moderate, serious]
+        maxFine:
+          type: number
+        currency:
+          type: string
+      required: [totalLaws, categories, severityBreakdown, maxFine, currency]
+
+    ChallanRequest:
+      type: object
+      properties:
+        violationCode:
+          type: string
+        vehicleType:
+          type: string
+          enum: [two_wheeler, car, commercial, other]
+        countryCode:
+          type: string
+        stateCode:
+          type: string
+        cityCode:
+          type: string
+        isRepeatOffense:
+          type: boolean
+      required: [violationCode, vehicleType, countryCode]
+
+    ChallanResult:
+      type: object
+      properties:
+        violationTitle:
+          type: string
+        fineAmount:
+          type: number
+        currency:
+          type: string
+        pointsDeducted:
+          type: integer
+        imprisonmentMonths:
+          type: integer
+        legalProcedure:
+          type: string
+        section:
+          type: string
+        paymentMethods:
+          type: array
+          items:
+            type: string
+        courtDate:
+          type: string
+        severity:
+          type: string
+          enum: [minor, moderate, serious]
+        notes:
+          type: string
+      required: [violationTitle, fineAmount, currency, legalProcedure, section, severity]
+
+    ViolationType:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        severity:
+          type: string
+          enum: [minor, moderate, serious]
+      required: [code, name, category, severity]
+
+    ChatRequest:
+      type: object
+      properties:
+        message:
+          type: string
+        jurisdictionContext:
+          type: object
+          properties:
+            countryCode:
+              type: string
+            stateCode:
+              type: string
+            cityCode:
+              type: string
+          required: [countryCode]
+        conversationHistory:
+          type: array
+          items:
+            type: object
+            properties:
+              role:
+                type: string
+                enum: [user, assistant]
+              content:
+                type: string
+            required: [role, content]
+      required: [message]
+
+    ChatResponse:
+      type: object
+      properties:
+        reply:
+          type: string
+        sources:
+          type: array
+          items:
+            type: object
+            properties:
+              section:
+                type: string
+              title:
+                type: string
+            required: [section, title]
+        relatedLaws:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrafficLaw"
+        suggestedQuestions:
+          type: array
+          items:
+            type: string
+      required: [reply]
